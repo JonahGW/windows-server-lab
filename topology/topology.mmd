@@ -1,0 +1,12 @@
+flowchart TB
+  NET((Internet))
+  subgraph HOST["Windows 11 Pro laptop, Hyper-V host, 8 GB RAM"]
+    DS["Default Switch (NAT)<br/>used only briefly for<br/>licence activation"]
+    LN["LabNet internal switch<br/>10.10.10.0/24, no gateway"]
+    DC["WS-DC01<br/>Windows Server 2025 Eval<br/>AD DS, DNS, DHCP, file shares<br/>10.10.10.10 static<br/>Internet NIC disabled"]
+    CL["WIN11-C01<br/>Windows 11 Enterprise Eval<br/>member of wblab.local<br/>DHCP reservation 10.10.10.110"]
+  end
+  NET --- DS
+  DS -. "temporary NIC, activation only" .- CL
+  LN --- DC
+  LN --- CL
