@@ -15,10 +15,12 @@
 .NOTES
     Lab use only. Source: Lesson 22 of the author's learning log (users from lab-users.csv).
     Commands were run in the lab; this script file was assembled afterwards with AI
-    assistance (Claude) and has not yet been re-run end to end as a file.
+    assistance (Claude) and was then re-run piece by piece (see TEST STATUS).
     The column names are reconstructed; compare them with your own CSV.
     Tip from the lab: pasting a long block into a VM window can cut off the last line.
     Run this as a saved .ps1 file instead of pasting it.
+
+    TEST STATUS: Run on 31 Dec 2026 against the finished lab (-WhatIf): all 8 users reported 'already exists', no errors (one parse bug found and fixed). The CREATE path was not exercised.
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -38,11 +40,11 @@ foreach ($u in $users) {
     $ouDn = "OU=$($u.Department),OU=Users,OU=WBLab,$DomainDN"
 
     if (Get-ADUser -Filter "SamAccountName -eq '$sam'" -ErrorAction SilentlyContinue) {
-        Write-Warning "Skipping $sam: already exists"
+        Write-Warning "Skipping ${sam}: already exists"
         continue
     }
     if (-not (Get-ADOrganizationalUnit -Filter "DistinguishedName -eq '$ouDn'" -ErrorAction SilentlyContinue)) {
-        Write-Warning "Skipping $sam: OU $ouDn not found (run 01-create-ou-structure.ps1 first)"
+        Write-Warning "Skipping ${sam}: OU $ouDn not found (run 01-create-ou-structure.ps1 first)"
         continue
     }
 

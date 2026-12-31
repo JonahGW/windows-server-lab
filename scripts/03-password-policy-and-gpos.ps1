@@ -12,13 +12,13 @@
 
 .NOTES
     Lab use only. Source: Lesson 23 of the author's learning log. The commands were run in
-    the lab; this script file was assembled afterwards with AI assistance (Claude) and has not
-    yet been re-run end to end as a file.
+    the lab; this script file was assembled afterwards with AI assistance (Claude) and was then re-run piece by piece (see TEST STATUS).
     NoControlPanel at HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer was
-    read back from the restored GPO in Lesson 27. The screen-saver registry path below is the
-    standard policy location; confirm it against the lab GPO with Get-GPRegistryValue before
-    you treat it as identical.
+    read back from the restored GPO in Lesson 27. The screen-saver registry path below was checked on 31 Dec 2026 with Get-GPRegistryValue
+    on the lab GPO (all four values present).
     The password policy affects NEW passwords only.
+
+    TEST STATUS: Run on 31 Dec 2026 against the finished lab, with -WhatIf and then for real (re-applied the same settings, no errors). Policy values and the screen-saver registry values were read back.
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -39,21 +39,21 @@ Get-ADDefaultDomainPasswordPolicy | Format-List MinPasswordLength, ComplexityEna
 # 2. Screen lock GPO (user settings), linked to OU=Users
 $ss = 'HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop'
 if (-not (Get-GPO -Name 'WB-Users-ScreenLock' -ErrorAction SilentlyContinue)) {
-    New-GPO -Name 'WB-Users-ScreenLock' -Comment 'Lock the screen after 10 minutes' | Out-Null
+    New-GPO -Name 'WB-Users-ScreenLock' -Comment 'Lock screen after 10 minutes of inactivity' | Out-Null
 }
-Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'ScreenSaveActive'   -Type String -Value '1'
-Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'ScreenSaverIsSecure' -Type String -Value '1'
-Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'ScreenSaveTimeOut'  -Type String -Value '600'
-Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'SCRNSAVE.EXE'       -Type String -Value 'scrnsave.scr'
+Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'ScreenSaveActive'   -Type String -Value '1' | Out-Null
+Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'ScreenSaverIsSecure' -Type String -Value '1' | Out-Null
+Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'ScreenSaveTimeOut'  -Type String -Value '600' | Out-Null
+Set-GPRegistryValue -Name 'WB-Users-ScreenLock' -Key $ss -ValueName 'SCRNSAVE.EXE'       -Type String -Value 'scrnsave.scr' | Out-Null
 New-GPLink -Name 'WB-Users-ScreenLock' -Target "OU=Users,OU=WBLab,$DomainDN" -ErrorAction SilentlyContinue | Out-Null
 
 # 3. Control Panel restriction GPO, linked to three departments (not IT)
 if (-not (Get-GPO -Name 'WB-Restrict-ControlPanel' -ErrorAction SilentlyContinue)) {
-    New-GPO -Name 'WB-Restrict-ControlPanel' -Comment 'Block Control Panel and Settings' | Out-Null
+    New-GPO -Name 'WB-Restrict-ControlPanel' -Comment 'Non-IT staff cannot open Control Panel or Settings' | Out-Null
 }
 Set-GPRegistryValue -Name 'WB-Restrict-ControlPanel' `
     -Key 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' `
-    -ValueName 'NoControlPanel' -Type DWord -Value 1
+    -ValueName 'NoControlPanel' -Type DWord -Value 1 | Out-Null
 foreach ($dept in 'Operations','Finance','Management') {
     New-GPLink -Name 'WB-Restrict-ControlPanel' -Target "OU=$dept,OU=Users,OU=WBLab,$DomainDN" -ErrorAction SilentlyContinue | Out-Null
 }

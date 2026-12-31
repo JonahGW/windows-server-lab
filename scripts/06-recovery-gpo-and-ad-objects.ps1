@@ -8,12 +8,16 @@
             delete it, find it in the bin, restore it, then remove it.
     Part C  Unlock a locked-out account and show who caused the lockout (Event 4740).
     Run the parts one at a time and read the output of each.
+    Test run 31 Dec 2026: A and B are written to be repeatable (folder is created if missing,
+    the Recycle Bin step is skipped when already on).
 
 .NOTES
     Lab use only. Source: Lessons 25 and 27 of the author's learning log. The commands were
     run in the lab; this script file was assembled afterwards with AI assistance (Claude) and
-    has not yet been re-run end to end as a file.
+    was then re-run piece by piece (see TEST STATUS).
     NOT covered by this lab: file backup and restore, System State backup, authoritative restore.
+
+    TEST STATUS: Parts A and B run on 31 Dec 2026 against the finished lab (two bugs found and fixed). Part C was not re-run.
 #>
 param(
     [ValidateSet('A','B','C')][string]$Part = 'A',
@@ -26,6 +30,7 @@ Import-Module ActiveDirectory, GroupPolicy
 
 switch ($Part) {
 'A' {
+    if (-not (Test-Path $BackupPath)) { New-Item -ItemType Directory -Path $BackupPath | Out-Null }   # Backup-GPO needs the folder to exist
     $b = Backup-GPO -Name $GpoName -Path $BackupPath -Comment 'restore test'
     "Backed up: $($b.DisplayName)  $($b.Id)"
     Remove-GPO -Name $GpoName
@@ -40,13 +45,20 @@ switch ($Part) {
 }
 'B' {
     # Irreversible: once on, the Recycle Bin cannot be turned off
-    Enable-ADOptionalFeature 'Recycle Bin Feature' -Scope ForestOrConfigurationSet -Target (Get-ADDomain).DNSRoot -Confirm
-    Start-Sleep 15
+    $rb = Get-ADOptionalFeature -Filter "Name -eq 'Recycle Bin Feature'"
+    if ($rb.EnabledScopes.Count -eq 0) {
+        Enable-ADOptionalFeature 'Recycle Bin Feature' -Scope ForestOrConfigurationSet -Target (Get-ADDomain).DNSRoot -Confirm
+        Start-Sleep 15
+    } else { 'Recycle Bin already enabled - skipped' }
     New-ADUser -Name 'Test Restore' -SamAccountName trestore -Path "OU=IT,OU=Users,OU=WBLab,$DomainDN" -Enabled $false
     Remove-ADUser trestore -Confirm:$false
-    Get-ADObject -Filter 'samAccountName -eq "trestore"' -IncludeDeletedObjects | Select-Object Name, Deleted
-    Get-ADObject -Filter 'samAccountName -eq "trestore"' -IncludeDeletedObjects | Restore-ADObject
-    Get-ADUser trestore | Select-Object Name, DistinguishedName, Enabled
+    # Older runs leave deleted copies of this test user in the bin, so pick the NEWEST one only
+    $deleted = Get-ADObject -Filter 'samAccountName -eq "trestore"' -IncludeDeletedObjects -Properties whenChanged |
+        Sort-Object whenChanged -Descending
+    "Deleted copies in the bin: $(@($deleted).Count) (restoring the newest)"
+    $deleted | Select-Object -First 1 | Select-Object Name, Deleted, whenChanged | Format-List
+    $deleted | Select-Object -First 1 | Restore-ADObject
+    Get-ADUser trestore | Select-Object Name, DistinguishedName, Enabled | Format-List
     Remove-ADUser trestore -Confirm:$false      # clean up
 }
 'C' {

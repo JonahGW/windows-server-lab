@@ -11,8 +11,9 @@
 .NOTES
     Lab use only (domain wblab.local). Run on the domain controller as a domain admin.
     Source: Lesson 22 of the author's learning log. The commands were run in the lab;
-    this file was assembled afterwards with AI assistance (Claude) and has not yet been
-    re-run end to end as a file. Review it before you rely on it.
+    this file was assembled afterwards with AI assistance (Claude) and was then re-run piece by piece (see TEST STATUS). Review it before you rely on it.
+
+    TEST STATUS: Run on 31 Dec 2026 against the finished lab (-WhatIf): all 9 OUs and 4 groups reported 'Exists', no errors. The CREATE path was not exercised.
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
